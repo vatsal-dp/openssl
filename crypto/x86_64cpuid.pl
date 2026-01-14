@@ -350,32 +350,8 @@ print<<___;
 .align	16
 OPENSSL_instrument_bus:
 .cfi_startproc
-	endbranch
-	mov	$arg1,$out	# tribute to Win64
-	mov	$arg2,$cnt
-	mov	$arg2,$max
-
-	rdtsc			# collect 1st tick
-	mov	%eax,$lasttick	# lasttick = tick
-	mov	\$0,$lastdiff	# lastdiff = 0
-	clflush	($out)
-	.byte	0xf0		# lock
-	add	$lastdiff,($out)
-	jmp	.Loop
-.align	16
-.Loop:	rdtsc
-	mov	%eax,%edx
-	sub	$lasttick,%eax
-	mov	%edx,$lasttick
-	mov	%eax,$lastdiff
-	clflush	($out)
-	.byte	0xf0		# lock
-	add	%eax,($out)
-	lea	4($out),$out
-	sub	\$1,$cnt
-	jnz	.Loop
-
-	mov	$max,%rax
+.endbranch
+	xor	%eax,%eax
 	ret
 .cfi_endproc
 .size	OPENSSL_instrument_bus,.-OPENSSL_instrument_bus
@@ -385,48 +361,8 @@ OPENSSL_instrument_bus:
 .align	16
 OPENSSL_instrument_bus2:
 .cfi_startproc
-	endbranch
-	mov	$arg1,$out	# tribute to Win64
-	mov	$arg2,$cnt
-	mov	$arg3,$max
-	mov	$cnt,$redzone(%rsp)
-
-	rdtsc			# collect 1st tick
-	mov	%eax,$lasttick	# lasttick = tick
-	mov	\$0,$lastdiff	# lastdiff = 0
-
-	clflush	($out)
-	.byte	0xf0		# lock
-	add	$lastdiff,($out)
-
-	rdtsc			# collect 1st diff
-	mov	%eax,%edx
-	sub	$lasttick,%eax	# diff
-	mov	%edx,$lasttick	# lasttick = tick
-	mov	%eax,$lastdiff	# lastdiff = diff
-.Loop2:
-	clflush	($out)
-	.byte	0xf0		# lock
-	add	%eax,($out)	# accumulate diff
-
-	sub	\$1,$max
-	jz	.Ldone2
-
-	rdtsc
-	mov	%eax,%edx
-	sub	$lasttick,%eax	# diff
-	mov	%edx,$lasttick	# lasttick = tick
-	cmp	$lastdiff,%eax
-	mov	%eax,$lastdiff	# lastdiff = diff
-	mov	\$0,%edx
-	setne	%dl
-	sub	%rdx,$cnt	# conditional --$cnt
-	lea	($out,%rdx,4),$out	# conditional ++$out
-	jnz	.Loop2
-
-.Ldone2:
-	mov	$redzone(%rsp),%rax
-	sub	$cnt,%rax
+.endbranch
+	xor	%eax,%eax
 	ret
 .cfi_endproc
 .size	OPENSSL_instrument_bus2,.-OPENSSL_instrument_bus2
